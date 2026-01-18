@@ -1,0 +1,20 @@
+# Distributed Single Runner Election
+# ==================================
+# This project uses only Python standard library modules.
+# No external dependencies required.
+#
+# Required Python version: 3.11+
+#
+# Standard library modules used:
+# - socket: TCP networking
+# - threading: Concurrent execution
+# - time: Time operations
+# - json: Message serialization
+# - argparse: CLI argument parsing
+# - logging: Structured logging
+# - dataclasses: Data structures
+# - typing: Type hints
+# - queue: Thread-safe queues
+# - uuid: Unique message IDs
+# - signal: Graceful shutdown handling
+# - random: Election jitter
