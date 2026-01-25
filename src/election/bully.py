@@ -92,12 +92,12 @@ class BullyElection:
             higher_peers = self.config.get_higher_peers()
             
             if not higher_peers:
-                # No higher peers - we are the leader
+                # Bully rule: if no higher-id nodes exist, we win immediately.
                 self.logger.info("No higher peers, becoming leader immediately")
                 self._become_leader()
                 return
             
-            # Send ELECTION to all higher peers
+            # Ask all higher-id nodes to take over if they are alive.
             election_msg = build_election(self.config.node_id)
             
             self.logger.debug(
@@ -141,7 +141,7 @@ class BullyElection:
             f"Received ELECTION from node {sender_id}"
         )
         
-        # Only respond if we have higher ID
+        # Higher-id nodes "bully" lower-id candidates: reply OK and run our own election.
         if sender_id < self.config.node_id:
             # Send OK to the sender
             sender_peer = self.config.get_peer_by_id(sender_id)
@@ -172,6 +172,7 @@ class BullyElection:
             f"Received OK from node {sender_id}, waiting for COORDINATOR"
         )
         
+        # OK means a higher node is alive; we now wait for COORDINATOR.
         with self.state:
             self.state.ok_received = True
         
@@ -194,6 +195,7 @@ class BullyElection:
             f"new leader is {leader_id}"
         )
         
+        # Accept the announced leader and end this election round.
         # Cancel any pending election timer
         self._cancel_election_timer()
         
@@ -260,6 +262,9 @@ class BullyElection:
         
         If we're still waiting (no COORDINATOR received), become leader.
         """
+        # Two outcomes:
+        # - no OK: we are the highest alive node -> become leader
+        # - OK but no COORDINATOR: restart election
         self.logger.debug("Election timeout expired")
         
         with self.state:

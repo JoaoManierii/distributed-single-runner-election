@@ -105,6 +105,7 @@ class HeartbeatSender:
             # Check if still leader
             with self.state:
                 if not self.state.is_leader():
+                    # Only leaders send heartbeats; stop if we lost leadership.
                     self.logger.debug("No longer leader, stopping heartbeat sender")
                     break
             
@@ -241,12 +242,12 @@ class HeartbeatMonitor:
                 election_in_progress = self.state.election_in_progress
             
             if role == NodeRole.LEADER:
-                # Leaders don't monitor heartbeats
+                # Leaders do not monitor heartbeats.
                 self.logger.debug("Now leader, stopping heartbeat monitor")
                 break
             
             if election_in_progress:
-                # Don't check during election
+                # Avoid triggering another election while one is in progress.
                 self._stop_event.wait(timeout=check_interval)
                 continue
             
@@ -254,6 +255,7 @@ class HeartbeatMonitor:
             elapsed = time.time() - last_heartbeat
             
             if elapsed > self.config.heartbeat_timeout:
+                # Signal the election layer that the leader is likely down.
                 self.logger.warning(
                     f"Heartbeat timeout exceeded ({elapsed:.1f}s > "
                     f"{self.config.heartbeat_timeout}s), leader {leader_id} "
