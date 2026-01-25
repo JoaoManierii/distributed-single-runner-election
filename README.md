@@ -40,6 +40,37 @@ Each message is a JSON object followed by `\n`:
 | `COORDINATOR` | New leader → All: "I'm the new leader" |
 | `PING` | Health check (reserved for future use) |
 
+## Bully Algorithm (Step by Step)
+
+Core rule: the highest `node_id` wins.
+
+### When an election starts
+- Startup (after a short jitter), or
+- Heartbeat timeout (leader suspected down)
+
+### Candidate flow (local node)
+1. Send `ELECTION` to all higher-id peers.
+2. If no `OK` arrives within `election_timeout`: become leader and broadcast `COORDINATOR`.
+3. If an `OK` arrives: wait for `COORDINATOR`. If it never arrives within `election_timeout`, restart the election.
+
+### Incoming message handling
+| Incoming message | Condition | Local action |
+|------------------|-----------|--------------|
+| `ELECTION` | `sender_id < my_id` | Reply `OK` and start my own election |
+| `OK` | `sender_id > my_id` | Mark higher node alive; keep waiting for `COORDINATOR` |
+| `COORDINATOR` | any | Accept `leader_id` and become `FOLLOWER` |
+
+### State transitions (simplified)
+```
+FOLLOWER  --heartbeat timeout--> CANDIDATE
+CANDIDATE --no OK--> LEADER
+CANDIDATE --OK received--> CANDIDATE (wait COORDINATOR)
+CANDIDATE --COORDINATOR--> FOLLOWER
+LEADER    --ELECTION from lower--> send OK + start election
+```
+
+Note: In this implementation, receiving `OK` resets the election timer while waiting for `COORDINATOR`.
+
 ## Requirements
 
 - Python 3.11+
